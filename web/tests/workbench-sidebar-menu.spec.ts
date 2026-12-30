@@ -84,3 +84,20 @@ test('on a phone the row "…" sits beside the counts, and a change keeps focus 
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Show 1 inactive', exact: true })).toBeFocused();
 });
+
+test('a pending change from the Repositories tab keeps focus on the sidebar when the focused row disappears', async ({ page }) => {
+  const served = await serveRepos(page);
+  await page.goto('/repos');
+  const side = page.locator('#repository-sidebar');
+  const more = side.getByRole('button', { name: 'More actions for alpha' });
+  const release = served.hold();
+  const pending = page.waitForRequest((r) => r.method() === 'PATCH');
+  await page.getByRole('main').getByRole('button', { name: 'More actions for alpha' }).click();
+  await page.getByRole('menuitemradio', { name: /^Inactive/ }).click();
+  await pending;
+  await more.focus();
+  await expect(more).toBeFocused();
+  release();
+  await expect(more).toHaveCount(0);
+  await expect(side.getByRole('button', { name: 'Show 1 inactive', exact: true })).toBeFocused();
+});

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Ownership, Repo, VisibilityFilter } from '../../../shared/api';
 import { repoProvider } from '../../../shared/provider';
 import { defaultRepoScope } from '../../../shared/repos';
@@ -147,28 +147,25 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     });
   };
 
-  /**
-   * A pin or status change from a row's menu can move the row (to Pinned, or out of it) or hide it (into the collapsed
-   * inactive section), taking keyboard focus with it: at once for a pin (shown before the answer), on the answer for a
-   * status, back on a failure. Until the change settles, every render that left focus on the page itself sends it to the
-   * repo's "…" where it is now, else to the inactive section's toggle, else the filter.
-   */
-  const refocus = useRef<string | null>(null);
-  const restoreFocus = () => {
+  // Menu actions return focus to the row's "…" button. A pin, rollback or status update can then
+  // move the row between sections. Remember focus just before React detaches the row, so even a
+  // late update follows the focused repo and never takes focus back from another control.
+  const refocus = useRef<string | undefined>(undefined);
+  const trackRow = useCallback((row: HTMLDivElement | null) => {
+    if (!row) return;
+    return () => {
+      const active = document.activeElement;
+      if (row.contains(active) && active?.matches('.repo-more')) refocus.current = row.dataset.key;
+    };
+  }, []);
+  useLayoutEffect(() => {
     const key = refocus.current;
+    refocus.current = undefined;
     const side = sideRef.current;
     if (!key || !side || (document.activeElement && document.activeElement !== document.body)) return;
     const row = [...side.querySelectorAll<HTMLElement>('.repo-item')].find((el) => el.dataset.key === key);
     (row?.querySelector<HTMLElement>('.repo-more') ?? side.querySelector<HTMLElement>('.side-more') ?? side.querySelector<HTMLElement>('#repoQ'))?.focus();
-  };
-  useLayoutEffect(restoreFocus);
-  const keepFocus = (key: string, done: Promise<unknown>) => {
-    refocus.current = key;
-    void done.finally(() => requestAnimationFrame(() => {
-      restoreFocus();
-      if (refocus.current === key) refocus.current = null;
-    }));
-  };
+  });
 
   const item = (r: Repo) => {
     const on = selected.has(r.key);
@@ -187,7 +184,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     // Right-click opens the row's menu (its "…", shown while the row is hovered), as on the Repositories tab. Only on the
     // row itself: React passes on events from the menu too (a portal), whose links keep the browser's own menu.
     return (
-      <div key={r.key} className={cx('repo-item', on && 'on')} data-key={r.key} onContextMenu={(e) => {
+      <div key={r.key} ref={trackRow} className={cx('repo-item', on && 'on')} data-key={r.key} onContextMenu={(e) => {
         const more = e.currentTarget.querySelector<HTMLButtonElement>('.repo-more');
         if (!more || !e.currentTarget.contains(e.target as Node)) return;
         e.preventDefault();
@@ -231,7 +228,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </span>}
           </span>}
         </button>
-        <RepoMenu repo={r} className="repo-more" onNavigate={onNavigate} afterChange={(done) => keepFocus(r.key, done)} />
+        <RepoMenu repo={r} className="repo-more" onNavigate={onNavigate} />
         {description && <span className="sr-only" id={describedBy}>{description}</span>}
       </div>
     );

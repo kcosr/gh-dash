@@ -184,7 +184,7 @@ test('previous and next change use the same stops in the patch and full file', a
   await clickSticky(page, previous);
   await expectInReadingView(line(file, first, 'change-addition'));
   await expect(previous).toBeDisabled();
-  await next.click();
+  await clickSticky(page, next);
   await expectInReadingView(line(file, second, 'change-addition'));
 });
 

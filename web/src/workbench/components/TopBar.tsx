@@ -62,10 +62,10 @@ function isTextClipped(el: Element | null | undefined): boolean {
 }
 
 /**
- * Fit the bar's content into its width without silently clipping anything:
- * compact step by step; if tabs still don't fit, move the last ones (never
- * the current tab) into NavTabs' "More" menu. Synchronous DOM work, so it
- * runs before paint. Returns the hidden tab indexes (or null: no NavTabs).
+ * Fit the bar's content into its width: compact step by step; if tabs or
+ * the status label still don't fit, move the last tabs (never the current
+ * tab) into NavTabs' "More" menu. Synchronous DOM work, so it runs before
+ * paint. Returns the hidden tab indexes (or null: no NavTabs).
  */
 function fitTopBar(bar: HTMLElement): number[] | null {
   const nav = bar.querySelector<HTMLElement>(".wb-nav");
@@ -82,14 +82,16 @@ function fitTopBar(bar: HTMLElement): number[] | null {
   for (const t of tabs) t.removeAttribute("data-wb-overflow");
   nav?.removeAttribute("data-wb-more");
 
-  const crowded = () => {
-    const status = bar.querySelector(".wb-top-status-text");
-    return (
-      isClipped(bar) ||
-      isClipped(nav) ||
-      (bar.dataset.wbStatus !== "short" && isTextClipped(status))
+  const crowded = () =>
+    isClipped(bar) ||
+    isClipped(nav) ||
+    isTextClipped(
+      bar.querySelector(
+        bar.dataset.wbStatus === "short"
+          ? ".wb-top-status-short"
+          : ".wb-top-status-text",
+      ),
     );
-  };
 
   for (const [key] of STEPS) delete bar.dataset[key];
   for (const [key, value] of STEPS) {
@@ -107,7 +109,7 @@ function fitTopBar(bar: HTMLElement): number[] | null {
   for (const { t, i } of order) {
     t.setAttribute("data-wb-overflow", "");
     hidden.push(i);
-    if (!isClipped(nav) && !isClipped(bar)) break;
+    if (!crowded()) break;
   }
   return hidden.sort((a, b) => a - b);
 }
@@ -117,7 +119,11 @@ function fitTopBar(bar: HTMLElement): number[] | null {
  * menus. When it gets crowded (narrow windows, many items) it compacts
  * progressively: the brand name is visually hidden, TopSearch collapses to
  * its icon, TopStatus shows its shortLabel, tab icons go; tabs that still
- * don't fit move into a "More" menu. Nothing is clipped silently.
+ * don't fit move into a "More" menu. The current tab and More then stay
+ * whole, and TopStatus's label gives way (down to its dot) without covering
+ * its neighbours. Other controls keep their size, so a bar whose controls
+ * don't fit the window runs past its end: phone widths use AppShell's
+ * `narrow` layout, which replaces the bar.
  */
 export function TopBar({
   children,
@@ -193,7 +199,10 @@ export function TopBar({
   );
 }
 
-/** Accent square + app name; a link home when `href` is set. */
+/**
+ * The app name after its mark (an icon on an accent square), or the name
+ * alone with `icon={null}`; a link home when `href` is set.
+ */
 export function Brand({
   name,
   icon = "pulse",
@@ -201,16 +210,19 @@ export function Brand({
   className,
 }: {
   name: string;
-  icon?: IconName | undefined;
+  /** The mark's icon (default "pulse"); null for no mark. */
+  icon?: IconName | null | undefined;
   href?: string | undefined;
   className?: string | undefined;
 }) {
   const Link = useLinkComponent();
   const body = (
     <>
-      <span className="wb-brand-mark" aria-hidden="true">
-        <Icon name={icon} />
-      </span>
+      {icon === null ? null : (
+        <span className="wb-brand-mark" aria-hidden="true">
+          <Icon name={icon} />
+        </span>
+      )}
       <span className="wb-brand-name">{name}</span>
     </>
   );

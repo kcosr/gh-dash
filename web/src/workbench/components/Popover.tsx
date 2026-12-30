@@ -27,8 +27,12 @@ export type PopoverInitialFocus =
 export interface PopoverProps {
   open: boolean;
   onClose: () => void;
-  /** Element the popover is attached to (focus returns to it on close). */
+  /** Element the popover is attached to (focus inside the popover returns to it on close). */
   anchorRef: RefObject<HTMLElement | null>;
+  /** Optional layout anchor, separate from the trigger used for focus and dismissal. */
+  positionRef?: RefObject<HTMLElement | null> | undefined;
+  /** Match the width of the layout anchor (or the trigger when no layout anchor is given). */
+  matchWidth?: boolean | undefined;
   placement?: Placement | undefined;
   /** Accessible name of the dialog. */
   label?: string | undefined;
@@ -39,7 +43,8 @@ export interface PopoverProps {
   /**
    * What to focus once the popover is positioned and visible: the first
    * tabbable (default), the container, nothing, a ref, or a function
-   * picking an element inside the popover.
+   * picking an element inside the popover. "none" also leaves focus on the
+   * document body if nothing inside the popover takes focus before it closes.
    */
   initialFocus?: PopoverInitialFocus | undefined;
   className?: string | undefined;
@@ -49,7 +54,8 @@ export interface PopoverProps {
 
 /**
  * Anchored, fixed-position, viewport-clamped layer. Closes on outside click,
- * Esc (layer stack) and when focus leaves it; returns focus to the anchor.
+ * Esc (layer stack) and when focus leaves it. It returns focus held inside
+ * the popover to the anchor.
  * Tab past its last control moves on to the control after the anchor.
  */
 export function Popover(props: PopoverProps) {
@@ -60,6 +66,8 @@ export function Popover(props: PopoverProps) {
 function PopoverSurface({
   onClose,
   anchorRef,
+  positionRef = anchorRef,
+  matchWidth = false,
   placement = "bottom-start",
   label,
   role = "dialog",
@@ -73,9 +81,10 @@ function PopoverSurface({
   const ref = useRef<HTMLDivElement | null>(null);
   const { style, measured } = useAnchoredPosition(
     true,
-    anchorRef,
+    positionRef,
     ref,
     placement,
+    { matchWidth },
   );
   const layers = useLayer(true, onClose, true, ref);
   const owner = useOverlayOwner(ref);
@@ -106,12 +115,16 @@ function PopoverSurface({
     target?.focus({ preventScroll: true });
   }, [measured, owner]);
 
-  // Back to the anchor on close, unless focus already moved elsewhere.
+  // Return focus from the popover. An unfocused hover popover leaves focus alone.
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
     return () => {
       const active = document.activeElement;
-      if (!active || active === document.body || owner.contains(active)) {
+      if (
+        owner.contains(active) ||
+        (initialFocusRef.current !== "none" &&
+          (!active || active === document.body))
+      ) {
         anchor?.focus({ preventScroll: true });
       }
     };
@@ -210,6 +223,17 @@ export interface MenuItem {
   checked?: boolean | undefined;
 }
 
+/** An independent option that toggles without closing the menu. */
+export interface MenuCheckbox extends Omit<
+  MenuItem,
+  "type" | "checked" | "href" | "external"
+> {
+  type: "checkbox";
+  checked: boolean;
+  href?: never;
+  external?: never;
+}
+
 export interface MenuSeparator {
   type: "separator";
   id?: string | undefined;
@@ -222,7 +246,7 @@ export interface MenuHeading {
   sub?: ReactNode;
 }
 
-export type MenuEntry = MenuItem | MenuSeparator | MenuHeading;
+export type MenuEntry = MenuItem | MenuCheckbox | MenuSeparator | MenuHeading;
 
 export interface MenuTriggerProps {
   ref: RefObject<HTMLButtonElement | null>;
@@ -276,7 +300,12 @@ export function Menu({
     setOpen(true);
   };
 
-  const select = (item: MenuItem) => {
+  const select = (item: MenuItem | MenuCheckbox, target: HTMLButtonElement) => {
+    if (item.type === "checkbox") {
+      target.focus({ preventScroll: true });
+      item.onSelect?.();
+      return;
+    }
     setOpen(false);
     // Focus the trigger before the action so dialogs it opens return focus here.
     triggerRef.current?.focus({ preventScroll: true });
@@ -372,7 +401,11 @@ export function Menu({
               );
             }
             const role =
-              entry.checked === undefined ? "menuitem" : "menuitemradio";
+              entry.type === "checkbox"
+                ? "menuitemcheckbox"
+                : entry.checked === undefined
+                  ? "menuitem"
+                  : "menuitemradio";
             const cls = cx(
               "wb-menu-item",
               entry.danger && "wb-menu-item--danger",
@@ -380,7 +413,13 @@ export function Menu({
             const body = (
               <>
                 {entry.checked !== undefined ? (
-                  <span className="wb-menu-check">
+                  <span
+                    className={cx(
+                      "wb-menu-check",
+                      entry.type === "checkbox" && "wb-menu-checkbox",
+                    )}
+                    aria-hidden="true"
+                  >
                     {entry.checked ? <Icon name="check" /> : null}
                   </span>
                 ) : entry.icon ? (
@@ -434,8 +473,8 @@ export function Menu({
                 className={cls}
                 aria-checked={entry.checked}
                 aria-disabled={entry.disabled ? true : undefined}
-                onClick={() => {
-                  if (!entry.disabled) select(entry);
+                onClick={(event) => {
+                  if (!entry.disabled) select(entry, event.currentTarget);
                 }}
               >
                 {body}

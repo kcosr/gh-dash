@@ -14,7 +14,7 @@
 
 ### Fixed
 
-- Keep keyboard focus in the sidebar when a repository moves or becomes inactive. ([#29](https://github.com/kcosr/gh-dash/pull/29))
+- Update the shared workbench UI and keep keyboard focus in the sidebar when a repository moves or becomes inactive. ([#29](https://github.com/kcosr/gh-dash/pull/29))
 
 ## 0.1.0 - 2026-10-11
 

@@ -101,3 +101,28 @@ test('a pending change from the Repositories tab keeps focus on the sidebar when
   await expect(more).toHaveCount(0);
   await expect(side.getByRole('button', { name: 'Show 1 inactive', exact: true })).toBeFocused();
 });
+
+test('a late Pin response keeps focus when Unpin follows immediately', async ({ page }) => {
+  const served = await serveRepos(page);
+  await page.goto('/prs?state=open');
+  const side = page.locator('#repository-sidebar');
+  const more = side.getByRole('button', { name: 'More actions for alpha' });
+  const menu = page.getByRole('menu', { name: 'Actions for alpha' });
+  const pinned = side.locator('.side-h', { hasText: 'Pinned' });
+
+  const release = served.hold();
+  const answered = page.waitForResponse((r) => r.request().method() === 'PATCH');
+  await more.press('Enter');
+  await menu.getByRole('menuitem', { name: 'Pin', exact: true }).press('Enter');
+  await expect(pinned).toBeVisible();
+  await expect(more).toBeFocused();
+
+  // Reopen the menu on the optimistic row so Enter can unpin it as soon as Pin answers.
+  await page.keyboard.press('Enter');
+  await expect(menu.getByRole('menuitem', { name: 'Unpin', exact: true })).toBeFocused();
+  release();
+  await answered;
+  await page.keyboard.press('Enter');
+  await expect(pinned).toHaveCount(0);
+  await expect(more).toBeFocused();
+});

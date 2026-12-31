@@ -12,6 +12,10 @@
 
 - Search across changed files with Command+F or Ctrl+F and automatically collapse threads when they resolve. ([#28](https://github.com/kcosr/gh-dash/pull/28))
 
+### Fixed
+
+- Update the shared workbench UI and keep keyboard focus in the sidebar when a repository moves or becomes inactive. ([#29](https://github.com/kcosr/gh-dash/pull/29))
+
 ## 0.1.0 - 2026-10-11
 
 - Mark repositories Automatic, Active or Inactive; the default selection is the active ones. ([#23](https://github.com/kcosr/gh-dash/pull/23))

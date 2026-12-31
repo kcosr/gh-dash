@@ -27,14 +27,17 @@ export {
   Sidebar,
   SidebarCheck,
   SidebarEmpty,
+  SidebarFoot,
   SidebarItem,
   SidebarMore,
+  SidebarNav,
   SidebarQuick,
   SidebarSection,
   SidebarTop,
 } from "./components/Sidebar";
 export type {
   SidebarItemProps,
+  SidebarNavProps,
   SidebarSectionAction,
   SidebarSectionProps,
 } from "./components/Sidebar";
@@ -83,8 +86,8 @@ export type {
   SortDir,
   SortState,
 } from "./components/Table";
-export { ListPager } from "./components/Pager";
-export type { ListPagerProps } from "./components/Pager";
+export { ListPager, PagePager } from "./components/Pager";
+export type { ListPagerProps, PagePagerProps } from "./components/Pager";
 export { Sparkline } from "./components/Sparkline";
 export type { SparklineProps } from "./components/Sparkline";
 export { QualifiedName, TruncateStart } from "./components/Text";
@@ -152,6 +155,10 @@ export type {
   SwitchProps,
   TextareaProps,
 } from "./components/Form";
+export { RangeSlider } from "./components/RangeSlider";
+export { ExpandableTextarea } from "./components/ExpandableTextarea";
+export type { ExpandableTextareaProps } from "./components/ExpandableTextarea";
+export type { RangeSliderProps } from "./components/RangeSlider";
 export { FilterInput } from "./components/FilterInput";
 export type { FilterInputProps } from "./components/FilterInput";
 export { Combobox } from "./components/Combobox";
@@ -164,8 +171,14 @@ export type {
 
 // overlays
 export { Menu, Popover } from "./components/Popover";
+export { NavigationTab, NavigationTabs } from "./components/NavigationTabs";
+export type {
+  NavigationTabProps,
+  NavigationTabsProps,
+} from "./components/NavigationTabs";
 export type {
   PopoverInitialFocus,
+  MenuCheckbox,
   MenuEntry,
   MenuHeading,
   MenuItem,
@@ -188,6 +201,8 @@ export type {
   ModalProps,
 } from "./components/Modal";
 export { CommandPalette } from "./components/CommandPalette";
+export { ContextPanel } from "./components/ContextPanel";
+export type { ContextPanelProps } from "./components/ContextPanel";
 export type {
   CommandPaletteProps,
   PaletteItem,
@@ -200,6 +215,7 @@ export type { ToastFn, ToastOptions } from "./components/Toast";
 // states
 export {
   Banner,
+  CircularMeter,
   DraftBar,
   EmptyState,
   ErrorState,
@@ -213,10 +229,21 @@ export {
 } from "./components/States";
 export type {
   BannerProps,
+  CircularMeterProps,
   EmptyStateProps,
   ErrorStateProps,
   MeterProps,
 } from "./components/States";
+export { HistoryStrip, Status, StatusGlyph, Steps } from "./components/Status";
+export type {
+  HistoryItem,
+  HistoryStripProps,
+  StatusProps,
+  StatusTone,
+  StepItem,
+  StepState,
+  StepsProps,
+} from "./components/Status";
 
 // pages
 export {
@@ -229,6 +256,14 @@ export {
   Tile,
 } from "./components/Pages";
 export type { TileDelta } from "./components/Pages";
+export { CopyBlock } from "./components/CopyBlock";
+export type { CopyBlockProps } from "./components/CopyBlock";
+export { SyntaxTokens } from "./components/SyntaxTokens";
+export type { SyntaxToken, SyntaxLines } from "./components/SyntaxTokens";
+export { MediaFrame } from "./components/MediaFrame";
+export type { MediaFrameProps } from "./components/MediaFrame";
+export { MediaZoomControls } from "./components/MediaZoomControls";
+export type { MediaZoomControlsProps } from "./components/MediaZoomControls";
 
 // icons, time
 export { Icon, iconNames } from "./components/Icon";
@@ -263,6 +298,8 @@ export {
   useTheme,
 } from "./lib/theme";
 export type { Theme, ThemeMode, ThemeState } from "./lib/theme";
+export { appliedStyle, applyStyle, STYLE_ATTRIBUTE } from "./lib/style";
+export type { StyleName } from "./lib/style";
 export {
   formatDate,
   formatDateTime,
@@ -287,6 +324,7 @@ export {
 export type { HotkeyOptions } from "./lib/hotkeys";
 export { computePosition, useAnchoredPosition } from "./lib/position";
 export { readStorage, writeStorage } from "./lib/storage";
+export { useMediaQuery } from "./lib/media";
 export { hasTextSelection, isPlainClick } from "./lib/dom";
 
 export { fitPaneWidths, usePaneResize } from "./lib/panes";

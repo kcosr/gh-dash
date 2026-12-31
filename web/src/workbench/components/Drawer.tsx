@@ -9,8 +9,15 @@ import {
 } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { cx } from "../lib/cx";
-import { OverlayScope, useLayer, useOverlayOwner } from "../lib/layers";
+import {
+  OverlayScope,
+  useLayer,
+  useLayerOpened,
+  useOverlayOwner,
+} from "../lib/layers";
 import { IconButton } from "./Button";
+import { Menu } from "./Popover";
+import type { MenuEntry } from "./Popover";
 
 export interface DrawerProps {
   id?: string | undefined;
@@ -23,8 +30,15 @@ export interface DrawerProps {
   kicker?: ReactNode;
   /** Line under the title (state pill, owner, relative time). */
   meta?: ReactNode;
-  /** Buttons under the meta line. */
+  /** Primary buttons under the meta line, always shown. */
   actions?: ReactNode;
+  /**
+   * Secondary actions, always in a "More actions" (⋯) menu after `actions`.
+   * Falsy entries are skipped; no menu without an item.
+   */
+  secondaryActions?:
+    | readonly (MenuEntry | null | false | undefined)[]
+    | undefined;
   /** Bottom of the header, e.g. <Tabs>. */
   headerExtra?: ReactNode;
   /** Sticky footer (editors: Save / Cancel). */
@@ -44,7 +58,9 @@ export interface DrawerProps {
 
 /**
  * Non-modal detail column (render it in AppShell's `drawer` slot). Esc closes
- * it via the layer stack; focus moves in on open and back on close.
+ * it via the layer stack; focus moves in on open and back on close. Opened
+ * while a modal (or another blocking layer) is open, it goes beneath it and
+ * moves focus in once that closes.
  */
 export function Drawer({
   id,
@@ -54,6 +70,7 @@ export function Drawer({
   kicker,
   meta,
   actions,
+  secondaryActions,
   headerExtra,
   footer,
   children,
@@ -68,26 +85,35 @@ export function Drawer({
   useImperativeHandle(forwardedRef, () => ref.current!, []);
   const body = useRef<HTMLDivElement | null>(null);
   const titleId = `wb-drawer-${useId()}`;
-  const [opener] = useState(() =>
+  const [initialOpener] = useState(() =>
     typeof document !== "undefined"
       ? (document.activeElement as HTMLElement | null)
       : null,
   );
+  const opener = useRef(initialOpener);
   const returnRef = useRef(returnFocus);
   useLayoutEffect(() => {
     returnRef.current = returnFocus;
   });
+  const more = (secondaryActions ?? []).filter(
+    (entry): entry is MenuEntry => !!entry,
+  );
+  const hasMore = more.some(
+    (entry) => entry.type === undefined || entry.type === "item",
+  );
   const layers = useLayer(true, onClose, false);
   const owner = useOverlayOwner(ref);
 
-  useEffect(() => {
+  // Once: later item changes (j/k) keep focus where it is. Opened beneath a
+  // modal, the drawer waits until that closes and then opens from where it
+  // left focus. Focus already inside (or in an overlay the drawer owns)
+  // stays put.
+  useLayerOpened(layers, (deferred) => {
+    if (deferred) opener.current = document.activeElement as HTMLElement | null;
     const el = ref.current;
-    // On mount only: later item changes (j/k) keep focus where it is. Focus
-    // already inside (or in an overlay the drawer owns) stays put.
     if (autoFocus && el && !owner.contains(document.activeElement))
       el.focus({ preventScroll: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
 
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
@@ -116,13 +142,13 @@ export function Drawer({
       requestAnimationFrame(() => {
         if (document.activeElement && document.activeElement !== document.body)
           return;
-        const target = returnRef.current?.() ?? opener;
+        const target = returnRef.current?.() ?? opener.current;
         if (target && target !== document.body && target.isConnected) {
           target.focus({ preventScroll: true });
         }
       });
     };
-  }, [opener, owner]);
+  }, [owner]);
 
   return (
     <OverlayScope layers={layers} owner={owner}>
@@ -154,8 +180,24 @@ export function Drawer({
               {title}
             </h2>
             {meta ? <div className="wb-drawer-meta">{meta}</div> : null}
-            {actions ? (
-              <div className="wb-drawer-actions">{actions}</div>
+            {actions || hasMore ? (
+              <div className="wb-drawer-actions">
+                {actions}
+                {hasMore ? (
+                  <Menu
+                    label="More actions"
+                    items={more}
+                    trigger={(props) => (
+                      <IconButton
+                        {...props}
+                        variant="default"
+                        icon="more"
+                        label="More actions"
+                      />
+                    )}
+                  />
+                ) : null}
+              </div>
             ) : null}
             {headerExtra}
           </div>
@@ -215,7 +257,7 @@ export function KeyValue({
   className,
 }: {
   items: readonly (KeyValueItem | null | false | undefined)[];
-  /** Label column width in px (default 120). */
+  /** Label column width in px (default 120; 96 in the quiet style). */
   labelWidth?: number | undefined;
   className?: string | undefined;
 }) {
